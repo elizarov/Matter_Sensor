@@ -2,7 +2,7 @@
 #include <WiFi.h>
 #include "secrets.h"
 
-MatterOccupancySensor occupancySensor;
+MatterContactSensor state;
 
 // ----- Hardware pins -----
 #ifndef BOOT_PIN
@@ -39,9 +39,9 @@ static bool readSensorRaw() {
   return activeLow ? (lvl == LOW) : (lvl == HIGH); // true = presence detected
 }
 
-static void setOccupancyAndLed(bool occupied) {
-  occupancySensor.setOccupancy(occupied);
-  digitalWrite(ledPin, occupied ? HIGH : LOW);
+static void setSensorState(bool active) {
+  state.setContact(active);
+  digitalWrite(ledPin, active ? HIGH : LOW);
 }
 
 static volatile bool gotIPv4 = false;
@@ -138,12 +138,12 @@ void setup() {
   connectWiFi(ssid, password);
   Serial.printf("Final status=%d\n", (int)WiFi.status());
 
-  occupancySensor.begin(false);
+  state.begin(false);
 
   // Start Matter AFTER endpoints are initialized
   connectMatter();
 
-  setOccupancyAndLed(false);
+  setSensorState(false);
 }
 
 void loop() {
@@ -173,8 +173,8 @@ void loop() {
 
   if ((millis() - lastFlipMs) >= debounceMs && raw != stableState) {
     stableState = raw;
-    setOccupancyAndLed(stableState);
-    Serial.printf("Occupancy: %s\r\n", stableState ? "DETECTED" : "CLEAR");
+    setSensorState(stableState);
+    Serial.printf("Sensor: %s\r\n", stableState ? "ON" : "OFF");
   }
 
   delay(10);
